@@ -56,7 +56,7 @@ lane :build_flutter_app do |options|
   flavor = options[:flavor] || 'production'
   target = options[:target]
 
-  command = "flutter build #{type} --release --no-pub --suppress-analytics"
+  command = "flutter build #{type} --release --suppress-analytics"
   command += " --flavor #{flavor}" if flavor.to_s != ""
   command += " --target #{target}" if target.to_s != ""
   command += " --build-number=#{build_number}" if build_number.to_s != ""
