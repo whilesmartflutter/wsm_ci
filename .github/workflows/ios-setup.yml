@@ -9,7 +9,7 @@ on:
         default: macos-latest
       ruby_version:
         required: false
-        default: '3.2.2'
+        default: '3.3'
         type: string
 
     secrets:
@@ -24,7 +24,7 @@ jobs:
   setup-certificates:
     runs-on: ${{ inputs.ios_runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
@@ -34,7 +34,7 @@ jobs:
           working-directory: ios
 
       - name: Setup SSH key
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.MATCH_GIT_DEPLOY_KEY }}
 
