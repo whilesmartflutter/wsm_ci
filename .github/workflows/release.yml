@@ -4,6 +4,17 @@ name: Tag Release (reusable)
 on:
   workflow_call:
     inputs:
+      cache_flutter_sdk:
+        type: boolean
+        default: true
+      android_flutter_arch:
+        type: string
+      android_runner:
+        type: string
+        default: ubuntu-latest
+      ios_runner:
+        type: string
+        default: macos-latest
       platform:
         description: 'all | android | ios'
         required: false
@@ -27,7 +38,7 @@ on:
         type: string
       ruby_version:
         required: false
-        default: '3.2.2'
+        default: '3.3'
         type: string
 
     secrets:
@@ -37,6 +48,7 @@ on:
       APPLE_TEAM_ID: { required: false }
       MATCH_PASSWORD: { required: false }
       MATCH_GIT_DEPLOY_KEY: { required: false }
+      PACKAGES_SSH_KEY: { required: false }
       ANDROID_KEYSTORE_BASE64: { required: false }
       ANDROID_KEYSTORE_PASSWORD: { required: false }
       ANDROID_KEY_PASSWORD: { required: false }
@@ -48,22 +60,23 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       SHOULD_RUN: ${{ inputs.platform == 'all' || inputs.platform == matrix.os }}
+      HAS_PACKAGES_SSH_KEY: ${{ secrets.PACKAGES_SSH_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: android
             platform_name: Android
-            runner: ubuntu-latest
+            runner: ${{ inputs.android_runner }}
             fastlane_dir: android/fastlane
           - os: ios
             platform_name: iOS
-            runner: macos-latest
+            runner: ${{ inputs.ios_runner }}
             fastlane_dir: ios/fastlane
 
     steps:
       - name: Free disk space
-        if: matrix.os == 'android' && env.SHOULD_RUN == 'true'
+        if: runner.environment == 'github-hosted' && matrix.os == 'android' && env.SHOULD_RUN == 'true'
         # Same as .github/actions/free-disk, which a reusable workflow can't use by path.
         run: |
           sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/.ghcup \
@@ -71,14 +84,22 @@ jobs:
           df -h /
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Setup package SSH key
+        if: env.SHOULD_RUN == 'true' && env.HAS_PACKAGES_SSH_KEY == 'true'
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PACKAGES_SSH_KEY }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          architecture: ${{ (matrix.os == 'android' && inputs.android_flutter_arch) || runner.arch }}
           flutter-version: ${{ inputs.flutter_version }}
           channel: ${{ inputs.flutter_channel }}
-          cache: true
+          cache: ${{ inputs.cache_flutter_sdk }}
+          pub-cache: true
           cache-key: flutter-${{ hashFiles('**/pubspec.lock') }}
 
       - name: Setup Ruby
@@ -94,7 +115,7 @@ jobs:
 
       - name: Setup Java
         if: matrix.os == 'android' && env.SHOULD_RUN == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: ${{ inputs.java_version }}
@@ -135,7 +156,7 @@ jobs:
 
       - name: Setup SSH key
         if: matrix.os == 'ios' && env.SHOULD_RUN == 'true'
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.MATCH_GIT_DEPLOY_KEY }}
 
