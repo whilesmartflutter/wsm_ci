@@ -48,6 +48,7 @@ on:
       APPLE_TEAM_ID: { required: false }
       MATCH_PASSWORD: { required: false }
       MATCH_GIT_DEPLOY_KEY: { required: false }
+      PACKAGES_SSH_KEY: { required: false }
       ANDROID_KEYSTORE_BASE64: { required: false }
       ANDROID_KEYSTORE_PASSWORD: { required: false }
       ANDROID_KEY_PASSWORD: { required: false }
@@ -59,6 +60,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       SHOULD_RUN: ${{ inputs.platform == 'all' || inputs.platform == matrix.os }}
+      HAS_PACKAGES_SSH_KEY: ${{ secrets.PACKAGES_SSH_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -83,6 +85,12 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v5
+
+      - name: Setup package SSH key
+        if: env.SHOULD_RUN == 'true' && env.HAS_PACKAGES_SSH_KEY == 'true'
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PACKAGES_SSH_KEY }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2

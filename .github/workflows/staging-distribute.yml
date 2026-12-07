@@ -56,6 +56,7 @@ on:
       APPLE_TEAM_ID: { required: false }
       MATCH_PASSWORD: { required: false }
       MATCH_GIT_DEPLOY_KEY: { required: false }
+      PACKAGES_SSH_KEY: { required: false }
       ANDROID_KEYSTORE_BASE64: { required: false }
       ANDROID_KEYSTORE_PASSWORD: { required: false }
       ANDROID_KEY_PASSWORD: { required: false }
@@ -66,6 +67,8 @@ jobs:
   android:
     runs-on: ${{ inputs.android_runner }}
     if: contains(inputs.platforms, 'android') || inputs.platforms == 'both'
+    env:
+      HAS_PACKAGES_SSH_KEY: ${{ secrets.PACKAGES_SSH_KEY != '' }}
     steps:
       - name: Free disk space
         if: runner.environment == 'github-hosted'
@@ -77,6 +80,12 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Setup package SSH key
+        if: env.HAS_PACKAGES_SSH_KEY == 'true'
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PACKAGES_SSH_KEY }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -149,9 +158,17 @@ jobs:
   ios:
     runs-on: ${{ inputs.ios_runner }}
     if: contains(inputs.platforms, 'ios') || inputs.platforms == 'both'
+    env:
+      HAS_PACKAGES_SSH_KEY: ${{ secrets.PACKAGES_SSH_KEY != '' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Setup package SSH key
+        if: env.HAS_PACKAGES_SSH_KEY == 'true'
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PACKAGES_SSH_KEY }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
